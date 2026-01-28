@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Jogo Garota 3D Completo</title>
+<style>
+body { margin:0; overflow:hidden; font-family:Arial, sans-serif; background:#ffe6f0; }
+#fase { position:absolute; top:10px; width:100%; font-size:24px; color:#ff1493; text-align:center;}
+#ui { position:absolute; bottom:10px; width:100%; text-align:center;}
+button { padding:10px; margin:5px; border:none; border-radius:10px; font-size:14px; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<h2 id="fase">Fase 1: Maquiagem</h2>
+<div id="ui"></div>
+
+<audio id="clickSound">
+  <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_8707c9f3b2.mp3" type="audio/mp3">
+</audio>
+<audio id="bgMusic" loop autoplay>
+  <source src="https://cdn.pixabay.com/audio/2021/08/04/audio_9f3a1e5b1d.mp3" type="audio/mp3">
+</audio>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+
+// ==== SOMS ====
+const clickSound = document.getElementById("clickSound");
+const bgMusic = document.getElementById("bgMusic");
+function playClick(){ clickSound.currentTime=0; clickSound.play(); }
+
+// ==== CENA ====
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffe6f0);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(0,1.5,6);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// ==== LUZ ====
+const light = new THREE.DirectionalLight(0xffffff,1.2);
+light.position.set(5,5,5);
+scene.add(light);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+
+// ==== CENÁRIO SALÃO ====
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(20,20),
+  new THREE.MeshStandardMaterial({color:0xffcce6})
+);
+floor.rotation.x = -Math.PI/2;
+scene.add(floor);
+
+// ==== PERSONAGEM COMPLETO ====
+
+// Corpo
+const body = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.6,0.7,1.5,32),
+  new THREE.MeshStandardMaterial({color:0xffc0cb})
+);
+body.position.y=0;
+scene.add(body);
+
+// Braços
+const armLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.8,16), new THREE.MeshStandardMaterial({color:0xffc0cb}));
+armLeft.position.set(-0.65,0.5,0);
+armLeft.rotation.z=Math.PI/8;
+scene.add(armLeft);
+
+const armRight = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.8,16), new THREE.MeshStandardMaterial({color:0xffc0cb}));
+armRight.position.set(0.65,0.5,0);
+armRight.rotation.z=-Math.PI/8;
+scene.add(armRight);
+
+// Pernas
+const legLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.18,0.8,16), new THREE.MeshStandardMaterial({color:0xffc0cb}));
+legLeft.position.set(-0.25,-1,0);
+scene.add(legLeft);
+
+const legRight = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.18,0.8,16), new THREE.MeshStandardMaterial({color:0xffc0cb}));
+legRight.position.set(0.25,-1,0);
+scene.add(legRight);
+
+// Cabeça
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.5,32,32), new THREE.MeshStandardMaterial({color:0xffe0bd}));
+head.position.y=1.25;
+scene.add(head);
+
+// Olhos
+const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.08,16,16), new THREE.MeshStandardMaterial({color:0x000000}));
+eyeLeft.position.set(-0.15,1.3,0.45); scene.add(eyeLeft);
+const eyeRight = new THREE.Mesh(new THREE.SphereGeometry(0.08,16,16), new THREE.MeshStandardMaterial({color:0x000000}));
+eyeRight.position.set(0.15,1.3,0.45); scene.add(eyeRight);
+
+// Boca
+const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.05), new THREE.MeshStandardMaterial({color:0xff6666}));
+mouth.position.set(0,1.15,0.45); scene.add(mouth);
+
+// Cabelo
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.52,32,32,0,Math.PI*2,0,Math.PI/1.5), new THREE.MeshStandardMaterial({color:0x4b2e2e}));
+hair.position.y=1.35; scene.add(hair);
+
+// Roupas
+const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.8,0.8,32), new THREE.MeshStandardMaterial({color:0xff69b4}));
+dress.position.y=-0.35; scene.add(dress);
+
+// Acessórios
+const necklace = new THREE.Mesh(new THREE.TorusGeometry(0.3,0.05,16,100), new THREE.MeshStandardMaterial({color:0xffff00}));
+necklace.position.y=0.85; necklace.rotation.x=Math.PI/2; scene.add(necklace);
+
+// ==== FASES ====
+let faseAtual=1;
+const ui=document.getElementById("ui");
+const faseTexto=document.getElementById("fase");
+
+function faseMaquiagem(){
+ui.innerHTML=`
+<button onclick="mouth.material.color.set(0xff1493);playClick()">Batom Rosa</button>
+<button onclick="mouth.material.color.set(0xff6666);playClick()">Batom Vermelho</button>
+<button onclick="proximaFase()">Próxima Fase</button>`;
+}
+
+function faseCabelo(){
+ui.innerHTML=`
+<button onclick="hair.material.color.set(0x000000);playClick()">Preto</button>
+<button onclick="hair.material.color.set(0x8b4513);playClick()">Castanho</button>
+<button onclick="hair.material.color.set(0xffd700);playClick()">Loiro</button>
+<button onclick="proximaFase()">Próxima Fase</button>`;
+}
+
+function faseRoupa(){
+ui.innerHTML=`
+<button onclick="dress.material.color.set(0xff69b4);playClick()">Rosa</button>
+<button onclick="dress.material.color.set(0x87ceeb);playClick()">Azul</button>
+<button onclick="dress.material.color.set(0x98fb98);playClick()">Verde</button>
+<button onclick="proximaFase()">Próxima Fase</button>`;
+}
+
+function faseAcessorio(){
+ui.innerHTML=`
+<button onclick="necklace.visible=!necklace.visible;playClick()">Colar ON/OFF</button>
+<button onclick="finalizar()">Finalizar</button>
+<button onclick="reiniciar()">Reiniciar</button>`;
+}
+
+function proximaFase(){
+faseAtual++;
+if(faseAtual===2){faseTexto.innerText="Fase 2: Cabelo";faseCabelo();}
+else if(faseAtual===3){faseTexto.innerText="Fase 3: Roupas";faseRoupa();}
+else if(faseAtual===4){faseTexto.innerText="Fase 4: Acessórios";faseAcessorio();}
+}
+
+function finalizar(){
+faseTexto.innerText="✨ Você está pronta! ✨";
+ui.innerHTML="<h3>Parabéns! Jogo completo 💖</h3><button onclick='reiniciar()'>Jogar de novo</button>";
+}
+
+function reiniciar(){
+faseAtual=1;
+mouth.material.color.set(0xff6666);
+hair.material.color.set(0x4b2e2e);
+dress.material.color.set(0xff69b4);
+necklace.visible=true;
+faseTexto.innerText="Fase 1: Maquiagem";
+faseMaquiagem();
+}
+
+faseMaquiagem();
+
+// ==== ANIMAÇÃO ====
+let blinkTimer=0;
+function animate(){
+requestAnimationFrame(animate);
+head.rotation.y+=0.005;
+
+// braços balançando levemente
+armLeft.rotation.z=Math.PI/8 + Math.sin(blinkTimer)/20;
+armRight.rotation.z=-Math.PI/8 - Math.sin(blinkTimer)/20;
+
+// piscar olhos
+blinkTimer+=0.02;
+const scale=Math.abs(Math.sin(blinkTimer))>0.98?0.05:0.08;
+eyeLeft.scale.y=scale; eyeRight.scale.y=scale;
+
+renderer.render(scene,camera);
+}
+animate();
+
+</script>
+</body>
+</html>
